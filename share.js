@@ -96,7 +96,7 @@ export async function renderShare({ count, minutes, streak, days, sticker, now =
 
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
   ctx.font = font(600, 40);
-  ctx.fillText('⌛ 砂ポモ', W / 2, 1830);
+  ctx.fillText('⌛ ポモドーロ砂時計', W / 2, 1830);
 
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 }

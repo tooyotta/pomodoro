@@ -1,6 +1,6 @@
 {
-  "name": "砂ポモ",
-  "short_name": "砂ポモ",
+  "name": "ポモドーロ砂時計",
+  "short_name": "ポモ砂時計",
   "description": "砂時計のポモドーロタイマー",
   "start_url": "./",
   "display": "standalone",

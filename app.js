@@ -114,7 +114,7 @@ function render() {
     $('streakCount').textContent = streak;
     $('todayChip').setAttribute('aria-label', `今日${today.count}ポモ、${streak}日連続。記録を見る`);
   }
-  document.title = L.isRunning(state) ? `${time} ${$('phaseLabel').textContent}｜砂ポモ` : '砂ポモ｜砂時計のポモドーロタイマー';
+  document.title = L.isRunning(state) ? `${time} ${$('phaseLabel').textContent}｜ポモドーロ砂時計` : 'ポモドーロ砂時計｜ひっくり返して集中するタイマー';
   sand.update(1 - L.progress(state, now), L.isRunning(state), paletteFor(state.phase));
 }
 
@@ -380,7 +380,7 @@ $('importFile').onchange = async () => {
     lastSummary = '';
     render();
   } catch {
-    $('settingsMessage').textContent = '読み込めませんでした。砂ポモで書き出したJSONを選んでください。';
+    $('settingsMessage').textContent = '読み込めませんでした。ポモドーロ砂時計で書き出したJSONを選んでください。';
   }
   $('importFile').value = '';
 };
