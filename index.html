@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>砂ポモ｜砂時計のポモドーロタイマー</title>
+<meta name="description" content="ガラスを流れる砂で25分を測るポモドーロタイマー。スマホを逆さに返して集中を始め、積み上がった回数を草とストリークで振り返り、今日の成果をストーリーズにシェアできます。">
+<link rel="canonical" href="https://pomodoro.toyota.im/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://pomodoro.toyota.im/">
+<meta property="og:title" content="砂ポモ｜砂時計のポモドーロタイマー">
+<meta property="og:description" content="ひっくり返して、集中。砂が落ちきったら1ポモ。">
+<meta property="og:image" content="https://pomodoro.toyota.im/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@200;400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="focus">
+<div id="app" class="app">
+  <header class="top">
+    <div class="modes" role="radiogroup" aria-label="モード">
+      <button role="radio" data-mode="pomodoro" aria-checked="true">ポモドーロ</button>
+      <button role="radio" data-mode="life" aria-checked="false">命の砂時計</button>
+    </div>
+    <button id="todayChip" class="chip" aria-label="今日の記録を見る">
+      <span class="dot" aria-hidden="true"></span><b id="todayCount">0</b>
+      <span aria-hidden="true">🔥</span><b id="streakCount">0</b>
+    </button>
+  </header>
+
+  <main class="stage">
+    <button id="glass" class="glass" aria-label="砂時計。タップで開始・一時停止">
+      <img src="assets/glass.png" width="1024" height="1536" alt="" fetchpriority="high">
+      <svg viewBox="0 0 1024 1536" aria-hidden="true">
+        <defs>
+          <linearGradient id="sand" x1=".15" y1="0" x2=".82" y2="1"><stop/><stop offset=".37"/><stop offset=".78"/><stop offset="1"/></linearGradient>
+          <radialGradient id="sandSurface" cx="49%" cy="52%" r="57%"><stop/><stop offset=".23"/><stop offset=".64"/><stop offset="1"/></radialGradient>
+          <linearGradient id="sandSlope" x1=".25" y1="0" x2=".72" y2="1"><stop/><stop offset=".42"/><stop offset=".82"/><stop offset="1"/></linearGradient>
+          <filter id="grain">
+            <feTurbulence type="fractalNoise" baseFrequency=".52" numOctaves="3" seed="12"/>
+            <feColorMatrix type="saturate" values="0"/>
+            <feComponentTransfer><feFuncR type="linear" slope="1.8" intercept="-.4"/><feFuncG type="linear" slope="1.8" intercept="-.4"/><feFuncB type="linear" slope="1.8" intercept="-.4"/></feComponentTransfer>
+            <feBlend in="SourceGraphic" mode="soft-light" result="textured"/>
+            <feComposite in="textured" in2="SourceGraphic" operator="in"/>
+          </filter>
+          <clipPath id="upper"><path d="M330 135C206 143 140 225 144 335C150 473 238 562 382 642C462 685 497 722 512 757C527 722 562 685 642 642C786 562 874 473 880 335C884 225 818 143 694 135Z"/></clipPath>
+          <clipPath id="lower"><path d="M512 778C480 833 401 865 312 935C205 1019 142 1126 146 1238C149 1324 189 1393 278 1410Q512 1440 746 1410C835 1393 875 1324 878 1238C882 1126 819 1019 712 935C623 865 544 833 512 778Z"/></clipPath>
+        </defs>
+        <g clip-path="url(#upper)"><path id="topSand" fill="url(#sand)" filter="url(#grain)"/><path id="surface" fill="url(#sandSurface)" filter="url(#grain)"/></g>
+        <g clip-path="url(#lower)"><path id="bottomSand" fill="url(#sandSlope)" filter="url(#grain)"/></g>
+      </svg>
+      <canvas width="1024" height="1536" aria-hidden="true"></canvas>
+      <img class="reflection" src="assets/glass.png" width="1024" height="1536" alt="" aria-hidden="true">
+    </button>
+
+    <section class="controls" aria-label="タイマー">
+      <p class="phase"><span id="phaseLabel">集中 1/4</span><span id="cycleDots" class="dots" aria-hidden="true"></span></p>
+      <div id="time" class="time" role="timer" aria-label="残り時間">25:00</div>
+      <p id="status" class="status">準備ができました</p>
+      <p id="announce" class="sr-only" aria-live="polite"></p>
+      <div class="actions">
+        <button id="reset" class="round" aria-label="リセット"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
+        <button id="primary" class="primary"><span id="primaryIcon" aria-hidden="true">▶</span><span id="primaryLabel">集中をはじめる</span></button>
+        <button id="skip" class="round" aria-label="スキップ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM18 5v14"/></svg></button>
+      </div>
+      <button id="motionEnable" class="motion-enable" hidden>📱 逆さに返して始める操作をオンにする</button>
+      <nav class="tabs">
+        <button data-open="history"><span aria-hidden="true">▦</span>記録</button>
+        <button data-open="share"><span aria-hidden="true">⇪</span>シェア</button>
+        <button data-open="settings"><span aria-hidden="true">⚙︎</span>設定</button>
+      </nav>
+      <p class="keys">Space 開始・一時停止 / R リセット</p>
+    </section>
+  </main>
+</div>
+
+<dialog id="history" aria-labelledby="historyTitle">
+  <header class="sheet-head"><h2 id="historyTitle">記録</h2><button class="close" data-close>閉じる</button></header>
+  <div class="tiles">
+    <div class="tile"><small class="c-pearl">● 今日</small><b id="tToday">0</b><span id="tTodayMin">0分</span></div>
+    <div class="tile"><small class="c-orange">🔥 連続</small><b id="tStreak">0</b><span>日</span></div>
+    <div class="tile"><small class="c-yellow">🏆 最長</small><b id="tLongest">0</b><span>日</span></div>
+    <div class="tile"><small class="c-copper">⏳ 累計</small><b id="tTotal">0</b><span id="tTotalMin">0分</span></div>
+  </div>
+  <h3>ポモドーロの草</h3>
+  <div class="grass-wrap"><div id="grass" class="grass" role="grid" aria-label="日ごとのポモドーロ回数"></div></div>
+  <p id="grassInfo" class="muted">マスを選ぶと、その日の回数を表示します</p>
+  <p class="legend" aria-hidden="true">少 <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i> 多</p>
+  <h3>最近の記録</h3>
+  <ul id="recent" class="recent"></ul>
+</dialog>
+
+<dialog id="share" aria-labelledby="shareTitle">
+  <header class="sheet-head"><h2 id="shareTitle">シェア</h2><button class="close" data-close>閉じる</button></header>
+  <div class="segmented" role="radiogroup" aria-label="スタイル">
+    <button role="radio" data-style="card" aria-checked="true">カード</button>
+    <button role="radio" data-style="sticker" aria-checked="false">ステッカー</button>
+  </div>
+  <div class="preview"><img id="sharePreview" alt="今日のポモドーロのシェア画像"></div>
+  <button id="shareButton" class="primary wide">今日をシェア</button>
+  <p class="muted center">ステッカーは背景が透明です。Instagramのストーリーズで写真に重ねられます。共有に対応していないブラウザでは画像を保存します。</p>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <header class="sheet-head"><h2 id="settingsTitle">設定</h2><button class="close" data-close>閉じる</button></header>
+  <h3>タイマー</h3>
+  <div class="rows">
+    <label class="row">集中<span><input type="number" id="sFocus" min="1" max="120" inputmode="numeric"> 分</span></label>
+    <label class="row">休憩<span><input type="number" id="sShort" min="1" max="60" inputmode="numeric"> 分</span></label>
+    <label class="row">長い休憩<span><input type="number" id="sLong" min="1" max="60" inputmode="numeric"> 分</span></label>
+    <label class="row">長い休憩まで<span><input type="number" id="sCycle" min="2" max="8" inputmode="numeric"> 回</span></label>
+    <label class="row">集中のあと休憩を自動で始める<input type="checkbox" id="sAuto"></label>
+  </div>
+  <p class="muted">変更は、まだ始めていないフェーズから反映されます。</p>
+  <h3>動作</h3>
+  <div class="rows">
+    <label class="row">逆さに返して開始(スマホ)<input type="checkbox" id="sFlip"></label>
+    <label class="row">終了音<input type="checkbox" id="sSound"></label>
+    <label class="row">終了時に通知<input type="checkbox" id="sNotify"></label>
+    <label class="row">計測中は画面を消さない<input type="checkbox" id="sAwake"></label>
+  </div>
+  <p class="muted">計測中のポモドーロは、返しても止まりません。命の砂時計は返すと始め直します。通知と音は、このページを開いている間だけ届きます。</p>
+  <h3>記録</h3>
+  <div class="rows">
+    <button class="row link" id="exportBtn">記録を書き出す(JSON)</button>
+    <label class="row link">記録を読み込む<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+    <button class="row danger" id="eraseBtn">記録をすべて消去</button>
+  </div>
+  <p id="settingsMessage" class="muted" aria-live="polite"></p>
+  <h3>プライバシー</h3>
+  <p class="muted">記録と設定はこのブラウザの中だけに保存され、外部へ送信しません。アカウント、広告、アクセス解析はありません。端末の向きは反転操作のためだけに使い、記録しません。フォントの取得にGoogle Fontsを使います。</p>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
